@@ -1,102 +1,83 @@
-import {
-    type FormEvent,
-    type ReactNode,
-    useEffect,
-    useState,
-} from 'react'
-import { useAuth, useClerk, useUser } from '@clerk/react'
-import { useProfile } from './useProfile'
-import { useTheme } from '@ugotalan2/ui'
-import type { AppearanceMode } from './Profile'
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { useAuth, useClerk, useUser } from "@clerk/react";
+import { useProfile } from "./useProfile";
+import { useTheme } from "@ugotalan2/ui";
+import type { AppearanceMode } from "./Profile";
 
-import { getValidatedPlatformReturnTo } from '../../utils/platformReturnTo'
+import { getValidatedPlatformReturnTo } from "../../utils/platformReturnTo";
 
 type OnboardingGateProps = {
-    children: ReactNode
-}
+    children: ReactNode;
+};
 
 function toAppearanceMode(
-    preference: 'system' | 'light' | 'dark'
+    preference: "system" | "light" | "dark",
 ): AppearanceMode {
     switch (preference) {
-        case 'light':
-            return 'LIGHT'
-        case 'dark':
-            return 'DARK'
-        case 'system':
+        case "light":
+            return "LIGHT";
+        case "dark":
+            return "DARK";
+        case "system":
         default:
-            return 'SYSTEM'
+            return "SYSTEM";
     }
 }
 
 function OnboardingGate({ children }: OnboardingGateProps) {
-    const { isLoaded, isSignedIn } = useAuth()
-    const { user } = useUser()
-    const clerk = useClerk()
-    const { preference } = useTheme()
+    const { user } = useUser();
 
-    const {
-        profile,
-        loading,
-        needsOnboarding,
-        createProfile,
-    } = useProfile()
+    return (
+        <OnboardingGateContent key={user?.id ?? "annoymous"}>
+            {children}
+        </OnboardingGateContent>
+    );
+}
 
-    const isExplicitOnboarding = window.location.pathname === '/onboarding'
+function OnboardingGateContent({ children }: OnboardingGateProps) {
+    const { isLoaded, isSignedIn } = useAuth();
+    const { user } = useUser();
+    const clerk = useClerk();
+    const { preference } = useTheme();
+
+    const { profile, loading, needsOnboarding, createProfile } = useProfile();
+
+    const isExplicitOnboarding = window.location.pathname === "/onboarding";
     const returnTo = getValidatedPlatformReturnTo(
-        new URLSearchParams(window.location.search).get('returnTo'),
-    )
-    const onboardingUrl = window.location.href
+        new URLSearchParams(window.location.search).get("returnTo"),
+    );
+    const onboardingUrl = window.location.href;
 
-    const [name, setName] = useState('')
-    const [notificationEmail, setNotificationEmail] = useState('')
-    const [submitting, setSubmitting] = useState(false)
-    const [submitError, setSubmitError] = useState<string | null>(null)
+    const [editedName, setName] = useState<string | null>(null);
+    const [editedEmail, setNotificationEmail] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
 
     useEffect(() => {
         if (isLoaded && !isSignedIn && isExplicitOnboarding) {
             clerk.openSignIn({
                 forceRedirectUrl: onboardingUrl,
-            })
+            });
         }
-    }, [clerk, isExplicitOnboarding, isLoaded, isSignedIn, onboardingUrl])
-
-    useEffect(() => {
-        if (!user || !needsOnboarding) {
-            return
-        }
-
-        const clerkName =
-            user.fullName ??
-            [user.firstName, user.lastName]
-                .filter(Boolean)
-                .join(' ')
-
-        const clerkEmail =
-            user.primaryEmailAddress?.emailAddress ?? ''
-
-        setName(clerkName)
-        setNotificationEmail(clerkEmail)
-    }, [user, needsOnboarding])
+    }, [clerk, isExplicitOnboarding, isLoaded, isSignedIn, onboardingUrl]);
 
     if (!isLoaded || loading) {
-        return <>{children}</>
+        return <>{children}</>;
     }
 
     if (!isSignedIn) {
-        return <>{children}</>
+        return <>{children}</>;
     }
 
     const clerkName =
         user?.fullName ??
-        [user?.firstName, user?.lastName]
-            .filter(Boolean)
-            .join(' ') ??
-        ''
+        [user?.firstName, user?.lastName].filter(Boolean).join(" ") ??
+        "";
 
-    const clerkEmail =
-        user?.primaryEmailAddress?.emailAddress ?? ''
+    const clerkEmail = user?.primaryEmailAddress?.emailAddress ?? "";
 
+    const name = editedName ?? clerkName;
+    const notificationEmail = editedEmail ?? clerkEmail;
     // A downstream app explicitly requested onboarding, but this Platform
     // Clerk session already belongs to an existing AlanWilliams Apps Person.
     // Do not silently fall through to the Platform home page. Explain the
@@ -104,20 +85,18 @@ function OnboardingGate({ children }: OnboardingGateProps) {
     // Clerk sign-in for the account they intended to use.
     if (isExplicitOnboarding && !needsOnboarding && profile) {
         async function handleUseDifferentAccount() {
-            setSubmitting(true)
-            setSubmitError(null)
+            setSubmitting(true);
+            setSubmitError(null);
 
             try {
                 await clerk.signOut({
                     redirectUrl: onboardingUrl,
-                })
+                });
             } catch (err) {
                 setSubmitError(
-                    err instanceof Error
-                        ? err.message
-                        : 'Unable to sign out'
-                )
-                setSubmitting(false)
+                    err instanceof Error ? err.message : "Unable to sign out",
+                );
+                setSubmitting(false);
             }
         }
 
@@ -131,8 +110,9 @@ function OnboardingGate({ children }: OnboardingGateProps) {
                             </h1>
 
                             <p className="aw-text-muted mb-4">
-                                This account already has an AlanWilliams Apps profile.
-                                Did you mean to sign up as someone else?
+                                This account already has an AlanWilliams Apps
+                                profile. Did you mean to sign up as someone
+                                else?
                             </p>
 
                             <div className="p-3 rounded border mb-4">
@@ -146,9 +126,7 @@ function OnboardingGate({ children }: OnboardingGateProps) {
                                     </div>
                                 )}
 
-                                {clerkEmail && (
-                                    <div>{clerkEmail}</div>
-                                )}
+                                {clerkEmail && <div>{clerkEmail}</div>}
                             </div>
 
                             {submitError && (
@@ -167,52 +145,48 @@ function OnboardingGate({ children }: OnboardingGateProps) {
                                 disabled={submitting}
                             >
                                 {submitting
-                                    ? 'Signing Out...'
-                                    : 'Sign In as Someone Else'}
+                                    ? "Signing Out..."
+                                    : "Sign In as Someone Else"}
                             </button>
                         </div>
                     </div>
                 </div>
             </div>
-        )
+        );
     }
 
     if (!needsOnboarding) {
-        return <>{children}</>
+        return <>{children}</>;
     }
 
-    const timeZone =
-        Intl.DateTimeFormat().resolvedOptions().timeZone
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault()
+        event.preventDefault();
 
         try {
-            setSubmitting(true)
-            setSubmitError(null)
+            setSubmitting(true);
+            setSubmitError(null);
 
             await createProfile({
                 name: name.trim(),
-                notificationEmail:
-                    notificationEmail.trim() || undefined,
+                notificationEmail: notificationEmail.trim() || undefined,
                 timeZone,
                 appearanceMode: toAppearanceMode(preference),
-            })
+            });
 
-            await user?.reload()
-            await clerk.session?.reload()
+            await user?.reload();
+            await clerk.session?.reload();
 
             if (returnTo) {
-                window.location.replace(returnTo)
+                window.location.replace(returnTo);
             }
         } catch (err) {
             setSubmitError(
-                err instanceof Error
-                    ? err.message
-                    : 'Unable to create profile'
-            )
+                err instanceof Error ? err.message : "Unable to create profile",
+            );
         } finally {
-            setSubmitting(false)
+            setSubmitting(false);
         }
     }
 
@@ -220,11 +194,11 @@ function OnboardingGate({ children }: OnboardingGateProps) {
         if (isExplicitOnboarding) {
             await clerk.signOut({
                 redirectUrl: onboardingUrl,
-            })
-            return
+            });
+            return;
         }
 
-        await clerk.signOut()
+        await clerk.signOut();
     }
 
     return (
@@ -246,14 +220,10 @@ function OnboardingGate({ children }: OnboardingGateProps) {
                             </div>
 
                             {clerkName && (
-                                <div className="fw-semibold">
-                                    {clerkName}
-                                </div>
+                                <div className="fw-semibold">{clerkName}</div>
                             )}
 
-                            {clerkEmail && (
-                                <div>{clerkEmail}</div>
-                            )}
+                            {clerkEmail && <div>{clerkEmail}</div>}
                         </div>
 
                         <form onSubmit={handleSubmit}>
@@ -293,17 +263,15 @@ function OnboardingGate({ children }: OnboardingGateProps) {
                                     className="form-control"
                                     value={notificationEmail}
                                     onChange={(event) =>
-                                        setNotificationEmail(
-                                            event.target.value
-                                        )
+                                        setNotificationEmail(event.target.value)
                                     }
                                     maxLength={255}
                                     disabled={submitting}
                                 />
 
                                 <div className="form-text">
-                                    Used for notifications only. Your
-                                    sign-in account is managed separately.
+                                    Used for notifications only. Your sign-in
+                                    account is managed separately.
                                 </div>
                             </div>
 
@@ -322,8 +290,8 @@ function OnboardingGate({ children }: OnboardingGateProps) {
                                 disabled={submitting || !name.trim()}
                             >
                                 {submitting
-                                    ? 'Creating Profile...'
-                                    : 'Create Profile'}
+                                    ? "Creating Profile..."
+                                    : "Create Profile"}
                             </button>
                         </form>
 
@@ -345,7 +313,7 @@ function OnboardingGate({ children }: OnboardingGateProps) {
                 </div>
             </div>
         </div>
-    )
+    );
 }
 
-export default OnboardingGate
+export default OnboardingGate;
